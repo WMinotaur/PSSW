@@ -1,0 +1,13 @@
+[timestart] 0
+[size] 1300 300
+[pos] -1 -1
+[sst_expanded] 0
+[signals_width] 150
+@28
+automat_tb.clk
+automat_tb.rst
+automat_tb.x
+@24
+automat_tb.dut.state[2:0]
+@28
+automat_tb.y
