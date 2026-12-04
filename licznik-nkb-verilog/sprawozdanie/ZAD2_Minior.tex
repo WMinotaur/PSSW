@@ -1,0 +1,223 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{polski}
+\usepackage[a4paper, total={7.5in, 10in}]{geometry}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{xurl}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{textcomp}
+\usepackage{caption}
+\usepackage{parallel,enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[polish]{babel}
+\usepackage{booktabs}
+
+% Pakiety tabel i grafiki
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{longtable}
+\usepackage{listings}
+
+% Rysunki szukane sa w katalogu biezacym oraz w img/
+\graphicspath{{./}{img/}}
+
+\lstset{
+    language=Verilog,
+    basicstyle=\ttfamily\footnotesize,
+    commentstyle=\color{gray},
+    numbers=left,
+    numberstyle=\tiny,
+    frame=single,
+    breaklines=true,
+    columns=fullflexible,
+    keepspaces=true
+}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,
+    urlcolor=cyan,
+    pdftitle={ZAD2\_Minior}
+}
+
+% Konfiguracja nagłówka i stopki
+\pagestyle{fancy}
+\fancyhead{}
+\fancyfoot[C]{\today}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{14.1pt}
+
+% Formatowanie tytułów sekcji
+\titleformat*{\section}{\LARGE\bfseries}
+\titleformat*{\subsection}{\Large\bfseries}
+\titleformat*{\subsubsection}{\large\bfseries}
+
+\begin{document}
+
+% ============================================================
+% STRONA TYTUŁOWA
+% ============================================================
+\begin{titlepage}
+    \begin{figure}[H]
+        \centering
+        \IfFileExists{AGH_logo.png}{\includegraphics[width=0.2\linewidth]{AGH_logo.png}}{}
+    \end{figure}
+
+    \thispagestyle{fancy}
+    \begin{center}
+        \LARGE Projektowanie scalonych systemów wbudowanych
+
+        \vspace{3cm}
+
+        \textbf{\Huge Synchroniczny licznik NKB 0--30 z~wymuszeniem wartości 31}
+
+        \vspace{0.5cm}
+
+        \Large \textbf{Sprawozdanie z ćwiczenia (ZAD2)}
+    \end{center}
+
+    \vfill
+
+    Wykonał: \textbf{Wojciech Minior 416911}
+
+    \medskip
+    Prowadzący: \textbf{dr inż. Ireneusz Brzozowski}
+
+    \medskip
+    Data wykonania ćwiczenia: \textbf{\today}
+\end{titlepage}
+
+% ============================================================
+\section{Cel ćwiczenia}
+Celem ćwiczenia było zaprojektowanie w języku Verilog układu synchronicznego, na którego wyjściu przy wejściu równym 0 pojawiają się kolejno liczby od 0 do 30 w naturalnym kodzie binarnym (NKB). Gdy na wejściu jest 1, na wyjściu pojawia się liczba 31, a powrót wejścia do 0 rozpoczyna sekwencję od nowa (od 0). Poprawność układu sprawdzono symulacyjnie.
+
+% ============================================================
+\section{Opis licznika}
+
+Największa liczba na wyjściu to $31 = 2^5 - 1$, więc licznik ma 5 bitów. Cały układ to jeden moduł \texttt{licznik} z 5-bitowym rejestrem \texttt{y}, który jest jednocześnie wyjściem. Porty modułu przedstawiono w tabeli \ref{tab:porty}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Port} & \textbf{Kierunek} & \textbf{Szerokość} & \textbf{Opis} \\
+\midrule
+clk & wejście & 1 & zegar, aktywne zbocze narastające \\
+rst & wejście & 1 & reset synchroniczny, aktywny stanem 1 \\
+x   & wejście & 1 & wejście sterujące: 0 -- liczenie, 1 -- wymuszenie 31 \\
+y   & wyjście & 5 & stan licznika w NKB \\
+\bottomrule
+\end{tabular}
+\caption{Porty licznika.}
+\label{tab:porty}
+\end{table}
+
+Sygnał \texttt{rst} dodano, aby ustalić stan początkowy. Rejestr \texttt{y} zmienia się tylko na narastającym zboczu zegara, w bloku \texttt{always} z jedną instrukcją \texttt{if}:
+\begin{itemize}
+    \item \texttt{rst = 1}: wyjście przyjmuje wartość 0,
+    \item \texttt{x = 1}: wyjście przyjmuje wartość 31, niezależnie od bieżącego stanu,
+    \item \texttt{x = 0} i stan 30 lub 31: wyjście przyjmuje wartość 0,
+    \item \texttt{x = 0} i stan 0--29: wyjście zwiększa się o 1.
+\end{itemize}
+
+Testbench generuje zegar o okresie 10 ns. Po zwolnieniu resetu utrzymuje \texttt{x = 0} przez 350 ns, czyli dłużej niż trwa cała sekwencja 0--30. Następnie na 30 ns ustawia \texttt{x = 1} i z powrotem \texttt{x = 0}. Przebiegi zapisywane są do pliku VCD.
+
+% ============================================================
+\section{Wyniki symulacji}
+
+Symulację przeprowadzono w programie Icarus Verilog, a przebiegi obejrzano w programie GTKWave. Wartości wyjścia \texttt{y} podano dziesiętnie.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{gtkwave_start.png}
+    \caption{Reset i początek sekwencji. Na pierwszym zboczu zegara reset ustawia wyjście na 0, a po jego zwolnieniu licznik liczy 1, 2, 3, \ldots}
+    \label{fig:start}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{gtkwave_30_0.png}
+    \caption{Koniec sekwencji przy \texttt{x = 0}: po liczbie 30 na wyjściu pojawia się 0 i liczenie zaczyna się od nowa.}
+    \label{fig:30_0}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{gtkwave_x1.png}
+    \caption{Wymuszenie \texttt{x = 1} w trakcie liczenia (stan 4): wyjście przyjmuje 31 i utrzymuje tę wartość, a po powrocie \texttt{x = 0} sekwencja zaczyna się od 0.}
+    \label{fig:x1}
+\end{figure}
+
+Na rysunku \ref{fig:x1} wejście \texttt{x} zmienia się między zboczami zegara, a wyjście reaguje dopiero na najbliższym zboczu narastającym, co potwierdza synchroniczne działanie układu. Przebiegi pokazują, że licznik działa zgodnie z treścią zadania.
+
+% ============================================================
+\section{Kod źródłowy}
+
+\subsection*{Licznik}
+\begin{lstlisting}
+`timescale 1ns/1ps
+// Licznik synchroniczny NKB:
+//   x = 0 : kolejno 0, 1, ..., 30, potem znowu 0
+//   x = 1 : na wyjsciu 31
+module licznik (
+    input            clk,
+    input            rst,   // reset synchroniczny
+    input            x,
+    output reg [4:0] y
+);
+    always @(posedge clk) begin
+        if (rst)
+            y <= 5'd0;
+        else if (x)
+            y <= 5'd31;          // wymuszenie 31
+        else if (y >= 5'd30)
+            y <= 5'd0;           // po 30 i po 31 start od 0
+        else
+            y <= y + 5'd1;       // liczenie
+    end
+endmodule
+\end{lstlisting}
+
+\subsection*{Testbench}
+\begin{lstlisting}
+`timescale 1ns/1ps
+module licznik_tb;
+    reg        clk;
+    reg        rst;
+    reg        x;
+    wire [4:0] y;
+
+    licznik dut (.clk(clk), .rst(rst), .x(x), .y(y));
+
+    // zegar o okresie 10 ns
+    initial begin
+        clk = 0;
+        forever #5 clk = ~clk;
+    end
+
+    initial begin
+        rst = 1;
+        x   = 0;
+        #12  rst = 0;   // koniec resetu, liczenie 0..30 i powrot do 0
+        #350 x = 1;     // wymuszenie 31
+        #30  x = 0;     // sekwencja od nowa
+        #60  $finish;
+    end
+
+    initial begin
+        $dumpfile("licznik.vcd");
+        $dumpvars(0, licznik_tb);
+    end
+endmodule
+\end{lstlisting}
+
+\end{document}

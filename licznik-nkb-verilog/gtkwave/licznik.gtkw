@@ -1,0 +1,11 @@
+[timestart] 0
+[size] 1300 300
+[pos] -1 -1
+[sst_expanded] 0
+[signals_width] 150
+@28
+licznik_tb.clk
+licznik_tb.rst
+licznik_tb.x
+@24
+licznik_tb.y[4:0]
